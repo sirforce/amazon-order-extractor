@@ -37,6 +37,7 @@ Amazon does not give a usable export of order history with item-level prices, ta
 **Sign-in and resilience**
 - No credential handling: you sign in yourself in a Chrome window the tool opens (2FA and passkeys work). The session stays in a local, git-ignored browser profile.
 - If Amazon asks for sign-in, MFA or a CAPTCHA mid-run, the tool pauses in the terminal until you finish it in the browser, then carries on.
+- Only contacts the `--site` domain: every page load and fetch is checked against it (the site's host and its subdomains, so `amazon.com` and `smile.amazon.com` for the default). Links to other sites are skipped, and a request that redirects off the site is discarded. Unit-tested, but not yet tried in a live run against Amazon.
 - Requests run as in-page `fetch()` calls inside the signed-in browser, with fallback to normal page navigation, retries on empty pages, early stop once past the requested date range, and an adjustable delay between requests.
 
 None of these are marked experimental in the repo. Scraping depends on Amazon's page layouts, which change; the parsers carry several fallback strategies for that reason, and tests cover 2024–2026 layouts.
@@ -45,11 +46,11 @@ None of these are marked experimental in the repo. Scraping depends on Amazon's 
 
 | Measure | Value |
 | --- | --- |
-| JavaScript | 3,445 lines in 7 files, of which 427 lines are tests |
-| Tests | 13 unit tests (13 passed, 0 failures, `npm test`, 14 Dec 2026); no UI tests |
-| Commits | 1 (8 Dec 2026) |
+| JavaScript | 3,515 lines in 8 files, of which 453 lines are tests |
+| Tests | 15 unit tests (15 passed, 0 failures, `npm test`, 14 Dec 2026); no UI tests |
+| Commits | 4 (8–14 Dec 2026), measured at commit 60ddf71 |
 | Releases | None tagged; no changelog |
-| Documentation | README, 158 lines |
+| Documentation | README, 163 lines |
 | Runtime dependencies | 3 (`playwright-core`, `jsdom`, `moment`) |
 
 Lines are physical lines, blanks and comments included, in files git tracks; test counts are test functions found by pattern, here confirmed by a test run.
@@ -84,7 +85,7 @@ cli.js ──► scraper.js ── Playwright ──► your local Chrome (persi
 - Written in one initial commit on 8 December 2026: the whole tool, tests and README together.
 - The URL templates and extraction strategies are adapted from Philip Mulcahy's open-source Azad Chrome extension (Apache-2.0), credited in the README. This project reworks that approach as a standalone CLI with file exports.
 - Notable decisions: never touch credentials (drive the user's own browser instead); fetch from inside the page so Amazon sees an ordinary session; keep several parsing strategies per field so old and new layouts both work; make runs resumable; keep the report a single offline file.
-- Testing: 13 unit tests over currency and date parsing, sign-in detection, 2024–2026 order-page layouts (including a nested-CSS case that broke jsdom), summary arithmetic, CSV escaping and formulas, JSON and the HTML report.
+- Testing: 15 unit tests over currency and date parsing, sign-in detection, 2024–2026 order-page layouts (including a nested-CSS case that broke jsdom), summary arithmetic, CSV escaping and formulas, JSON, the HTML report, and the check that keeps requests on the `--site` domain.
 - AI: the repo does not record how AI was used in building it, and the tool itself uses no AI. Brent to confirm (section 12).
 
 ## 8. Changelog
@@ -100,6 +101,12 @@ Docs and code agree: every README feature checked (all-years discovery, digital 
 ## 10. Media
 
 No screenshots, recordings or capture script in the repo. A real run would show Brent's own orders, so any screenshot of `report.html` or the CSVs needs demo data. A terminal demo (the `terminal-demo-video` skill) running `amazon-extract --help` or `npm test` would show the tool without personal data.
+
+## 11. What changed since the last brief
+
+- **Requests restricted to the `--site` domain** (commit 60ddf71). The page can now say the tool only contacts Amazon, with the caveat that this has unit tests but hasn't been tried in a live run. Chrome's own contact with Google is outside the tool and isn't affected.
+- **Licensed under Apache-2.0**, with a NOTICE crediting Azad (commit d07eff7).
+- **Numbers:** 3,515 lines (453 of them tests), 15 tests (was 13), 4 commits.
 
 ## 12. Not for the public page
 

@@ -1,41 +1,41 @@
 {
   "repository": "amazon-order-extractor",
   "branch": "main",
-  "head": "4c87a53",
-  "uncommitted_changes": true,
+  "head": "60ddf71",
+  "uncommitted_changes": false,
   "measured_on": "2026-12-14",
-  "commits": 1,
+  "commits": 4,
   "first_commit": "2026-12-08",
-  "last_commit": "2026-12-08",
-  "active_days": 1,
+  "last_commit": "2026-12-14",
+  "active_days": 2,
   "code": {
     "JavaScript": {
-      "files": 7,
-      "lines": 3445,
-      "test_files": 2,
-      "test_lines": 427
+      "files": 8,
+      "lines": 3515,
+      "test_files": 3,
+      "test_lines": 453
     }
   },
   "code_total": {
-    "files": 7,
-    "lines": 3445,
-    "of_which_tests": 427
+    "files": 8,
+    "lines": 3515,
+    "of_which_tests": 453
   },
   "tests": {
     "JavaScript": {
-      "files": 2,
-      "cases": 13,
+      "files": 3,
+      "cases": 15,
       "ui_files": 0,
       "ui_cases": 0
     }
   },
   "tests_total": {
-    "unit_cases": 13,
+    "unit_cases": 15,
     "ui_cases": 0
   },
   "docs": {
-    "files": 1,
-    "lines": 158
+    "files": 2,
+    "lines": 273
   },
   "changelog": {
     "file": null,
@@ -46,7 +46,7 @@
   },
   "how_counted": "Lines are physical lines (blank lines and comments included) in files git tracks, by file extension; dependency and build folders are left out. Tests are counted by pattern (func test\u2026, @Test, def test_, it(/test(), #[test]), so parameterised cases count once. UI tests are those in a UI-test or e2e folder.",
   "version": "1.0.0 (package.json)",
-  "test_run": "npm test: 13 tests, 13 passed, 0 failures, 14 Dec 2026 (node:test, no browser or Amazon account needed)",
+  "test_run": "npm test: 15 tests, 15 passed, 0 failures, 14 Dec 2026 (node:test, no browser or Amazon account needed)",
   "platforms": "Command line, Node.js 18+, with a locally installed Chrome or other Chromium browser",
   "status": "Open source under Apache-2.0, public GitHub repository; not published to npm",
   "links": {
