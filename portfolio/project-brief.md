@@ -21,7 +21,7 @@ Amazon does not give a usable export of order history with item-level prices, ta
 - Regional sites: amazon.com by default; other Amazon domains (UK, Canada, Germany, France, Spain, Italy, Japan, India and others) with locale-aware date parsing and currency detection.
 
 **What it captures**
-- Per order (partly working, see below): order ID, date, recipient, total, shipping, shipping refunds, tax (US sales tax, VAT, GST/HST, PST/RST/QST), gift card, Subscribe & Save discount, refunds, payment methods, delivery status and tracking links.
+- Per order: order ID, date, recipient, total, shipping, shipping refunds, tax (US sales tax, VAT, GST/HST, PST/RST/QST), gift card, Subscribe & Save discount, refunds, payment methods, delivery status and tracking links.
 - Per item: description, ASIN, quantity, unit price, line total, product link and shipment status.
 
 **Invoices**
@@ -40,7 +40,9 @@ Amazon does not give a usable export of order history with item-level prices, ta
 - Only contacts the `--site` domain: every page load and fetch is checked against it (the site's host and its subdomains, so `amazon.com` and `smile.amazon.com` for the default). Links to other sites are skipped, and a request that redirects off the site is discarded. Unit-tested, and confirmed in a live run on 14 Dec 2026: nothing was blocked, and every order list, order page and invoice loaded.
 - Requests run as in-page `fetch()` calls inside the signed-in browser, with fallback to normal page navigation, retries on empty pages, early stop once past the requested date range, and an adjustable delay between requests.
 
-**Known issue (found 14 Dec 2026):** in a live run of 60 days on amazon.com, the order total came out as $0.00 for about a quarter of the orders, although their item prices were read correctly. Totals in the CSVs and report are understated until this is fixed. Everything else in that run worked: sign-in pause, order lists, details, items and PDF invoices for every order.
+- Order totals are the full cost of the order, including any part paid by gift card. Amazon's own "Grand Total" (what was left to pay after gift cards) is kept as `amountCharged` in the JSON. Free orders, and orders a promotion made free, stay at $0.00.
+
+**Gift card totals fixed (14 Dec 2026):** a live run of 60 days on amazon.com showed $0.00 totals for orders paid by gift card, because Amazon's Grand Total is the amount after gift cards. The fix was confirmed by a second live run the same day: every gift card order now shows its full cost, matching items, tax and shipping, and the only $0.00 orders left are ones Amazon itself shows as costing nothing.
 
 None of these are marked experimental in the repo. Scraping depends on Amazon's page layouts, which change; the parsers carry several fallback strategies for that reason, and tests cover 2024–2026 layouts.
 
@@ -48,11 +50,11 @@ None of these are marked experimental in the repo. Scraping depends on Amazon's 
 
 | Measure | Value |
 | --- | --- |
-| JavaScript | 3,515 lines in 8 files, of which 453 lines are tests |
-| Tests | 15 unit tests (15 passed, 0 failures, `npm test`, 14 Dec 2026); no UI tests |
-| Commits | 4 (8–14 Dec 2026), measured at commit 60ddf71 |
+| JavaScript | 3,594 lines in 8 files, of which 519 lines are tests |
+| Tests | 18 unit tests (18 passed, 0 failures, `npm test`, 14 Dec 2026); no UI tests; plus two live runs against Amazon (see section 7) |
+| Commits | 7 (8–14 Dec 2026), measured at commit c4998d1 plus this brief |
 | Releases | None tagged; no changelog |
-| Documentation | README, 163 lines |
+| Documentation | README, 165 lines |
 | Runtime dependencies | 3 (`playwright-core`, `jsdom`, `moment`) |
 
 Lines are physical lines, blanks and comments included, in files git tracks; test counts are test functions found by pattern, here confirmed by a test run.
@@ -87,7 +89,7 @@ cli.js ──► scraper.js ── Playwright ──► your local Chrome (persi
 - Written in one initial commit on 8 December 2026: the whole tool, tests and README together.
 - The URL templates and extraction strategies are adapted from Philip Mulcahy's open-source Azad Chrome extension (Apache-2.0), credited in the README. This project reworks that approach as a standalone CLI with file exports.
 - Notable decisions: never touch credentials (drive the user's own browser instead); fetch from inside the page so Amazon sees an ordinary session; keep several parsing strategies per field so old and new layouts both work; make runs resumable; keep the report a single offline file.
-- Testing: 15 unit tests over currency and date parsing, sign-in detection, 2024–2026 order-page layouts (including a nested-CSS case that broke jsdom), summary arithmetic, CSV escaping and formulas, JSON, the HTML report, and the check that keeps requests on the `--site` domain.
+- Testing: 18 unit tests over currency and date parsing, sign-in detection, 2024–2026 order-page layouts (including a nested-CSS case that broke jsdom), summary arithmetic, CSV escaping and formulas, JSON, the HTML report, the check that keeps requests on the `--site` domain, and gift card totals. On 14 Dec 2026 Brent ran it twice on 60 days of his own orders: the first run confirmed the site check and found the gift card total bug, and the second confirmed the fix.
 - AI: the repo does not record how AI was used in building it, and the tool itself uses no AI. Brent to confirm (section 12).
 
 ## 8. Changelog
@@ -107,9 +109,10 @@ No screenshots, recordings or capture script in the repo. A real run would show 
 ## 11. What changed since the last brief
 
 - **Requests restricted to the `--site` domain** (commit 60ddf71), confirmed in a live run of 60 days on 14 Dec 2026, with no requests blocked. The page can now say the tool only contacts Amazon. Chrome's own contact with Google is outside the tool and isn't affected.
-- **Known issue:** in that live run, order totals came out as $0.00 for about a quarter of orders (item prices were correct). The page shouldn't claim the totals are complete until this is fixed.
+- **Gift card totals fixed** (commit c4998d1) and confirmed in a second live run: orders paid by gift card now count at their full cost. The page's known-issue note can come off.
+- **Correction to the earlier note:** of the 10 orders at $0.00, 7 were the gift card bug and 3 were genuinely free.
 - **Licensed under Apache-2.0**, with a NOTICE crediting Azad (commit d07eff7).
-- **Numbers:** 3,515 lines (453 of them tests), 15 tests (was 13), 4 commits.
+- **Numbers:** 3,594 lines (519 of them tests), 18 tests (was 13 at the first brief), 7 commits.
 
 ## 12. Not for the public page
 

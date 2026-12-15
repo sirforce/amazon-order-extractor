@@ -1,41 +1,41 @@
 {
   "repository": "amazon-order-extractor",
   "branch": "main",
-  "head": "60ddf71",
+  "head": "c4998d1",
   "uncommitted_changes": false,
   "measured_on": "2026-12-14",
-  "commits": 4,
+  "commits": 7,
   "first_commit": "2026-12-08",
   "last_commit": "2026-12-14",
   "active_days": 2,
   "code": {
     "JavaScript": {
       "files": 8,
-      "lines": 3515,
+      "lines": 3594,
       "test_files": 3,
-      "test_lines": 453
+      "test_lines": 519
     }
   },
   "code_total": {
     "files": 8,
-    "lines": 3515,
-    "of_which_tests": 453
+    "lines": 3594,
+    "of_which_tests": 519
   },
   "tests": {
     "JavaScript": {
       "files": 3,
-      "cases": 15,
+      "cases": 18,
       "ui_files": 0,
       "ui_cases": 0
     }
   },
   "tests_total": {
-    "unit_cases": 15,
+    "unit_cases": 18,
     "ui_cases": 0
   },
   "docs": {
     "files": 2,
-    "lines": 273
+    "lines": 285
   },
   "changelog": {
     "file": null,
@@ -46,11 +46,12 @@
   },
   "how_counted": "Lines are physical lines (blank lines and comments included) in files git tracks, by file extension; dependency and build folders are left out. Tests are counted by pattern (func test\u2026, @Test, def test_, it(/test(), #[test]), so parameterised cases count once. UI tests are those in a UI-test or e2e folder.",
   "version": "1.0.0 (package.json)",
-  "test_run": "npm test: 15 tests, 15 passed, 0 failures, 14 Dec 2026 (node:test, no browser or Amazon account needed)",
   "platforms": "Command line, Node.js 18+, with a locally installed Chrome or other Chromium browser",
   "status": "Open source under Apache-2.0, public GitHub repository; not published to npm",
   "links": {
     "source": "https://github.com/sirforce/amazon-order-extractor"
   },
-  "license": "Apache-2.0"
+  "license": "Apache-2.0",
+  "test_run": "npm test: 18 tests, 18 passed, 0 failures, 14 Dec 2026 (node:test, no browser or Amazon account needed)",
+  "live_run": "60 days of Brent's amazon.com orders, run twice on 14 Dec 2026: before and after the gift card total fix. No requests blocked by the site check; every order, item page and invoice loaded."
 }
