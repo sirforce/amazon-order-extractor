@@ -138,6 +138,8 @@ Running an extraction generates the following inside `--out` (default `./output`
 - `orders.csv` — Order-level table (`order_id`, `date`, `recipient`, `item_count`, `items_summary`, `total`, `shipping`, `shipping_refund`, `tax`, `gift_card`, `subscribe_and_save`, `refund`, `payments`, `order_url`, `invoice_url`, `printable_invoice_url`, `local_invoice_file`).
 - `items.csv` — Line-item table (`order_id`, `order_date`, `recipient`, `quantity`, `description`, `asin`, `unit_price`, `total_price`, `order_total`, `delivered`, `shipment_status`, `item_url`, `order_url`, `invoice_url`, `local_invoice_file`).
 - `orders.json` — Full structured dataset (`metadata`, `summary`, `orders`).
+
+An order's `total` is its full cost, including any part paid by gift card, so an order paid entirely by gift card is not counted as $0.00. Amazon's own "Grand Total" is the amount left to pay after gift cards; it is kept in `orders.json` as `amountCharged`, and the gift card part is in the `gift_card` column.
 - `invoices/<orderId>.pdf` (and/or `.html`) — Saved invoice documents per order.
 
 ## Tests

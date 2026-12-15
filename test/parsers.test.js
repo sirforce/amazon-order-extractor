@@ -256,3 +256,69 @@ test('parseOrderListPage handles nested CSS without error and 2026 header-list-i
   assert.equal(result.headers[0].date, '2026-11-22');
   assert.equal(result.headers[0].total, '$89.50');
 });
+
+function giftCardDetailHtml({ subtotal, tax, gift, grandTotal }) {
+  const giftRow = gift
+    ? `<div>
+          <div><span>Gift Card Amount:</span></div>
+          <div><span>-${gift}</span></div>
+        </div>`
+    : '';
+  return `
+    <html><body>
+      <span class="order-date-invoice-item">Ordered on October 19, 2026</span>
+      <div id="od-subtotals">
+        <div>
+          <div><span>Item(s) Subtotal:</span></div>
+          <div><span>${subtotal}</span></div>
+        </div>
+        <div>
+          <div><span>Shipping &amp; Handling:</span></div>
+          <div><span>$0.00</span></div>
+        </div>
+        <div>
+          <div><span>Estimated tax to be collected:</span></div>
+          <div><span>${tax}</span></div>
+        </div>
+        ${giftRow}
+        <div>
+          <div><span><strong>Grand Total:</strong></span></div>
+          <div><span><strong>${grandTotal}</strong></span></div>
+        </div>
+      </div>
+    </body></html>
+  `;
+}
+
+const giftHeader = {
+  id: '112-0000000-0000001',
+  date: '2026-10-19',
+  site: 'www.amazon.com',
+  detailUrl: 'https://www.amazon.com/your-orders/order-details?orderID=112-0000000-0000001',
+  total: '$0.00',
+  who: '',
+};
+
+test('parseOrderDetailsPage counts an order paid entirely by gift card at its full cost, not $0.00', () => {
+  const html = giftCardDetailHtml({ subtotal: '$96.97', tax: '$5.82', gift: '$102.79', grandTotal: '$0.00' });
+  const order = parseOrderDetailsPage(html, giftHeader, 'www.amazon.com');
+  assert.equal(order.giftNumeric, 102.79);
+  assert.equal(order.amountChargedNumeric, 0);
+  assert.equal(order.totalNumeric, 102.79);
+  assert.equal(order.total, '$102.79');
+});
+
+test('parseOrderDetailsPage adds a partial gift card payment to the amount charged', () => {
+  const html = giftCardDetailHtml({ subtotal: '$33.99', tax: '$2.04', gift: '$16.54', grandTotal: '$19.49' });
+  const order = parseOrderDetailsPage(html, { ...giftHeader, total: '$19.49' }, 'www.amazon.com');
+  assert.equal(order.amountChargedNumeric, 19.49);
+  assert.equal(order.totalNumeric, 36.03);
+});
+
+test('parseOrderDetailsPage leaves a genuinely free order at $0.00', () => {
+  const html = giftCardDetailHtml({ subtotal: '$0.00', tax: '$0.00', gift: '', grandTotal: '$0.00' });
+  const order = parseOrderDetailsPage(html, giftHeader, 'www.amazon.com');
+  assert.equal(order.giftNumeric, 0);
+  assert.equal(order.totalNumeric, 0);
+  assert.equal(order.amountChargedNumeric, 0);
+});

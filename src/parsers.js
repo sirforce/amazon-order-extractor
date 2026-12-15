@@ -810,11 +810,13 @@ export function parseOrderDetailsPage(html, header, site = 'www.amazon.com') {
       `//*[${titles.map(t => `contains(text(), "${t}")`).join(' or ')}]`,
     ],
     null,
-    header.total || '',
+    null,
     docElem
   );
 
   let total = '';
+  // Only a Grand Total read from this page is known to be net of gift cards; the list-page fallback is not.
+  const totalFromDetailPage = Boolean(rawTotal);
   if (rawTotal) {
     const cleaned = rawTotal.replace(/^.*:/, '').replace(/[\n\t ]/g, '').replace('-', '');
     const m = cleaned.match(positiveCurrencyAmountRegex());
@@ -844,6 +846,15 @@ export function parseOrderDetailsPage(html, header, site = 'www.amazon.com') {
     } else if (/\d/.test(rawGift)) {
       gift = rawGift.replace('-', '').trim();
     }
+  }
+
+  // Amazon's "Grand Total" is what was left to pay after gift cards, so an order paid entirely by
+  // gift card shows $0.00. Keep that as amountCharged, and make total the full cost of the order.
+  const amountCharged = total;
+  const giftAmount = Math.abs(parseCurrencyNumber(gift) || 0);
+  if (giftAmount > 0 && totalFromDetailPage) {
+    const fullTotal = Math.round((parseCurrencyNumber(amountCharged) + giftAmount) * 100) / 100;
+    total = formatMoney(fullTotal, detectCurrencySymbol(site));
   }
 
   // Shipping / postage
@@ -1001,7 +1012,7 @@ export function parseOrderDetailsPage(html, header, site = 'www.amazon.com') {
     items = extractItemsFromElement(docElem, header, site);
   }
 
-  const payments = extractPaymentsFromDetailDoc(doc, dateIso, total, gift);
+  const payments = extractPaymentsFromDetailDoc(doc, dateIso, amountCharged, gift);
 
   const taxRaw = site.endsWith('.com') ? (usTax || vat) : (vat || usTax);
 
@@ -1012,6 +1023,8 @@ export function parseOrderDetailsPage(html, header, site = 'www.amazon.com') {
     who,
     total,
     totalNumeric: parseCurrencyNumber(total),
+    amountCharged,
+    amountChargedNumeric: parseCurrencyNumber(amountCharged),
     shipping: postage,
     shippingNumeric: parseCurrencyNumber(postage),
     shippingRefund: postageRefund,
