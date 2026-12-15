@@ -1,0 +1,110 @@
+# Amazon Order Extractor: project brief
+
+## 1. Summary
+
+- **Name:** Amazon Order Extractor (CLI command `amazon-extract`)
+- **What it is:** A command-line tool that signs in to your own Amazon account through your own Chrome window and exports your orders, line items, totals and invoices to CSV, JSON, PDF and an offline HTML report. For anyone who needs their Amazon purchase history as data: budgeting, taxes, expense reports, warranty records.
+- **Version:** 1.0.0 (`package.json`)
+- **Measured:** 14 December 2026
+- **Status:** Open source, public GitHub repository. Not published to npm. No license file yet (see section 12).
+- **Links:** Source: https://github.com/sirforce/amazon-order-extractor
+
+## 2. Why it exists
+
+Amazon does not give a usable export of order history with item-level prices, tax, refunds and invoices. Getting that means clicking through order pages one at a time. The tool does that clicking in a real, signed-in browser and turns the result into spreadsheets and files, without the tool ever seeing the password. (The repo has no written statement of motive from Brent; this is what the README and code show it is for.)
+
+## 3. Features and capabilities
+
+**Choosing what to export**
+- Date scope: one year, several years, every year on the account (discovered automatically), the last N months, an explicit from/to date range, or a capped sample of the N most recent orders.
+- Order types: physical orders, digital orders (legacy and current endpoints, can be turned off), and the separate item-details pages Amazon uses for grocery and some multi-item orders.
+- Regional sites: amazon.com by default; other Amazon domains (UK, Canada, Germany, France, Spain, Italy, Japan, India and others) with locale-aware date parsing and currency detection.
+
+**What it captures**
+- Per order: order ID, date, recipient, total, shipping, shipping refunds, tax (US sales tax, VAT, GST/HST, PST/RST/QST), gift card, Subscribe & Save discount, refunds, payment methods, delivery status and tracking links.
+- Per item: description, ASIN, quantity, unit price, line total, product link and shipment status.
+
+**Invoices**
+- Saves each order's invoice as PDF, HTML or both. Uses Amazon's PDF when one is served; otherwise prints Amazon's printable invoice page to PDF through the Chrome DevTools Protocol, falling back to HTML.
+- Re-runs skip invoices already saved unless forced. A link-only mode skips downloads and still exports invoice URLs.
+
+**Outputs**
+- `orders.csv`: one row per order with financial columns and links, plus a totals row (fixed values, or live `=SUBTOTAL()` formulas for Excel and Google Sheets). UTF-8 with BOM so Excel opens it cleanly.
+- `items.csv`: one row per line item, with a totals row.
+- `orders.json`: everything, nested orders → shipments → items, with run metadata, summary totals and a per-year breakdown.
+- `report.html`: a single self-contained offline page with total cards, Orders and Items tabs, search (order ID, item, ASIN, recipient, card), year filter, sorting, print styling, and links to Amazon pages and the locally saved invoices.
+
+**Sign-in and resilience**
+- No credential handling: you sign in yourself in a Chrome window the tool opens (2FA and passkeys work). The session stays in a local, git-ignored browser profile.
+- If Amazon asks for sign-in, MFA or a CAPTCHA mid-run, the tool pauses in the terminal until you finish it in the browser, then carries on.
+- Requests run as in-page `fetch()` calls inside the signed-in browser, with fallback to normal page navigation, retries on empty pages, early stop once past the requested date range, and an adjustable delay between requests.
+
+None of these are marked experimental in the repo. Scraping depends on Amazon's page layouts, which change; the parsers carry several fallback strategies for that reason, and tests cover 2024–2026 layouts.
+
+## 4. Numbers
+
+| Measure | Value |
+| --- | --- |
+| JavaScript | 3,445 lines in 7 files, of which 427 lines are tests |
+| Tests | 13 unit tests (13 passed, 0 failures, `npm test`, 14 Dec 2026); no UI tests |
+| Commits | 1 (8 Dec 2026) |
+| Releases | None tagged; no changelog |
+| Documentation | README, 158 lines |
+| Runtime dependencies | 3 (`playwright-core`, `jsdom`, `moment`) |
+
+Lines are physical lines, blanks and comments included, in files git tracks; test counts are test functions found by pattern, here confirmed by a test run.
+
+## 5. Types of code
+
+- **JavaScript (Node.js, ES modules):** all of it. `cli.js` parses options; `scraper.js` drives the browser, pagination, sign-in pauses and invoice downloads; `parsers.js` (the largest file, about 1,000 lines) turns Amazon's pages into data with layered XPath/DOM strategies; `exporters.js` builds the totals, CSVs, JSON and HTML report; `utils.js` handles currency, dates, URLs and ASINs.
+- **Tests:** Node's built-in test runner, run against saved HTML fragments, so no browser or Amazon account is needed.
+
+## 6. Architecture
+
+```
+terminal (amazon-extract)
+   │ options
+   ▼
+cli.js ──► scraper.js ── Playwright ──► your local Chrome (persistent profile, you sign in)
+                │                              │ in-page fetch() with your session
+                │◄──────── order list / detail / invoice HTML ──┘
+                ▼
+           parsers.js (jsdom + XPath, multi-layout fallbacks)
+                ▼
+           exporters.js ──► output/: orders.csv, items.csv, orders.json,
+                                     report.html, invoices/*.pdf|html
+```
+
+- Frameworks: `playwright-core` (drives an installed Chrome; no bundled browser), `jsdom` (parsing), `moment` (multi-locale dates), Node's `parseArgs` and `node:test`.
+- Outside services: only Amazon, reached through the user's own browser session.
+- Storage: everything stays on the user's machine in `output/` and `.chrome-profile/`, both git-ignored. Nothing is sent to any third party.
+
+## 7. How it was built
+
+- Written in one initial commit on 8 December 2026: the whole tool, tests and README together.
+- The URL templates and extraction strategies are adapted from Philip Mulcahy's open-source Azad Chrome extension (Apache-2.0), credited in the README. This project reworks that approach as a standalone CLI with file exports.
+- Notable decisions: never touch credentials (drive the user's own browser instead); fetch from inside the page so Amazon sees an ordinary session; keep several parsing strategies per field so old and new layouts both work; make runs resumable; keep the report a single offline file.
+- Testing: 13 unit tests over currency and date parsing, sign-in detection, 2024–2026 order-page layouts (including a nested-CSS case that broke jsdom), summary arithmetic, CSV escaping and formulas, JSON and the HTML report.
+- AI: the repo does not record how AI was used in building it, and the tool itself uses no AI. Brent to confirm (section 12).
+
+## 8. Changelog
+
+No changelog and no tagged releases. Version 1.0.0 is the initial commit of 8 December 2026.
+
+## 9. What's planned
+
+No roadmap in the repo.
+
+Docs and code agree: every README feature checked (all-years discovery, digital orders, item-details pages, `=SUBTOTAL()` totals, printToPDF fallback, verification pause, in-page fetch) is in the code.
+
+## 10. Media
+
+No screenshots, recordings or capture script in the repo. A real run would show Brent's own orders, so any screenshot of `report.html` or the CSVs needs demo data. A terminal demo (the `terminal-demo-video` skill) running `amazon-extract --help` or `npm test` would show the tool without personal data.
+
+## 12. Not for the public page
+
+- **Left out:** nothing private was found in the repo. No real order data, profile or output is tracked (all git-ignored).
+- **Decide: license.** The repository is public with no LICENSE file, and it adapts code from Azad under Apache-2.0, which asks for the license text and notices to be kept with the adapted work. Brent should add a LICENSE (and an Apache NOTICE for the Azad parts) before the page points people at the repo.
+- **Decide: Amazon terms.** Automated scraping of Amazon may conflict with Amazon's terms of use. The page should describe it as a personal tool for exporting your own data, and should not use Amazon's logo or styling. Brent may want a disclaimer that it is not affiliated with Amazon.
+- **Decide: AI's role** in writing it, if the page should say.
+- **Decide: media.** None exists. Choose demo data screenshots, a terminal clip, or no media.
