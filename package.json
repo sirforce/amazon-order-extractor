@@ -2,6 +2,7 @@
   "name": "amazon-order-extractor",
   "version": "1.0.0",
   "description": "Standalone Node.js + Playwright CLI tool to extract and download Amazon orders, items, invoices (PDF/HTML), links, and totals.",
+  "license": "Apache-2.0",
   "type": "module",
   "bin": {
     "amazon-extract": "./src/cli.js"

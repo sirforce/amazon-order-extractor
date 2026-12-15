@@ -156,3 +156,7 @@ npm test
 ## Attribution
 
 Amazon order URL templates and DOM/XPath extraction strategies were adapted from Philip Mulcahy's open-source [Azad](https://github.com/philipmulcahy/azad) Chrome extension (Apache-2.0).
+
+## License
+
+Licensed under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for attribution. Not affiliated with or endorsed by Amazon.

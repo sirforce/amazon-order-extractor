@@ -6,7 +6,7 @@
 - **What it is:** A command-line tool that signs in to your own Amazon account through your own Chrome window and exports your orders, line items, totals and invoices to CSV, JSON, PDF and an offline HTML report. For anyone who needs their Amazon purchase history as data: budgeting, taxes, expense reports, warranty records.
 - **Version:** 1.0.0 (`package.json`)
 - **Measured:** 14 December 2026
-- **Status:** Open source, public GitHub repository. Not published to npm. No license file yet (see section 12).
+- **Status:** Open source (Apache-2.0), public GitHub repository. Not published to npm.
 - **Links:** Source: https://github.com/sirforce/amazon-order-extractor
 
 ## 2. Why it exists
@@ -104,7 +104,7 @@ No screenshots, recordings or capture script in the repo. A real run would show 
 ## 12. Not for the public page
 
 - **Left out:** nothing private was found in the repo. No real order data, profile or output is tracked (all git-ignored).
-- **Decide: license.** The repository is public with no LICENSE file, and it adapts code from Azad under Apache-2.0, which asks for the license text and notices to be kept with the adapted work. Brent should add a LICENSE (and an Apache NOTICE for the Azad parts) before the page points people at the repo.
-- **Decide: Amazon terms.** Automated scraping of Amazon may conflict with Amazon's terms of use. The page should describe it as a personal tool for exporting your own data, and should not use Amazon's logo or styling. Brent may want a disclaimer that it is not affiliated with Amazon.
-- **Decide: AI's role** in writing it, if the page should say.
-- **Decide: media.** None exists. Choose demo data screenshots, a terminal clip, or no media.
+- **License (decided):** Apache-2.0 for the whole repo, with a NOTICE crediting Azad. Added 14 Dec 2026.
+- **Amazon wording (decided):** described as a personal tool for exporting your own order data, with a "Not affiliated with or endorsed by Amazon" line and no Amazon logo or styling.
+- **AI (decided):** the page does not say how AI was used.
+- **Media (decided):** a terminal clip in the site's colours showing `--help` and the tests, with no order data, made by the website session.

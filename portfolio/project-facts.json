@@ -48,9 +48,9 @@
   "version": "1.0.0 (package.json)",
   "test_run": "npm test: 13 tests, 13 passed, 0 failures, 14 Dec 2026 (node:test, no browser or Amazon account needed)",
   "platforms": "Command line, Node.js 18+, with a locally installed Chrome or other Chromium browser",
-  "status": "Open source on GitHub (public repository, no license file yet); not published to npm",
+  "status": "Open source under Apache-2.0, public GitHub repository; not published to npm",
   "links": {
     "source": "https://github.com/sirforce/amazon-order-extractor"
   },
-  "note_on_uncommitted_changes": "uncommitted_changes was true only because this portfolio/ folder was new; all source was committed when measured."
+  "license": "Apache-2.0"
 }
