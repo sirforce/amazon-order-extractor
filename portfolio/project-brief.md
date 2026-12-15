@@ -21,7 +21,7 @@ Amazon does not give a usable export of order history with item-level prices, ta
 - Regional sites: amazon.com by default; other Amazon domains (UK, Canada, Germany, France, Spain, Italy, Japan, India and others) with locale-aware date parsing and currency detection.
 
 **What it captures**
-- Per order: order ID, date, recipient, total, shipping, shipping refunds, tax (US sales tax, VAT, GST/HST, PST/RST/QST), gift card, Subscribe & Save discount, refunds, payment methods, delivery status and tracking links.
+- Per order (partly working, see below): order ID, date, recipient, total, shipping, shipping refunds, tax (US sales tax, VAT, GST/HST, PST/RST/QST), gift card, Subscribe & Save discount, refunds, payment methods, delivery status and tracking links.
 - Per item: description, ASIN, quantity, unit price, line total, product link and shipment status.
 
 **Invoices**
@@ -37,8 +37,10 @@ Amazon does not give a usable export of order history with item-level prices, ta
 **Sign-in and resilience**
 - No credential handling: you sign in yourself in a Chrome window the tool opens (2FA and passkeys work). The session stays in a local, git-ignored browser profile.
 - If Amazon asks for sign-in, MFA or a CAPTCHA mid-run, the tool pauses in the terminal until you finish it in the browser, then carries on.
-- Only contacts the `--site` domain: every page load and fetch is checked against it (the site's host and its subdomains, so `amazon.com` and `smile.amazon.com` for the default). Links to other sites are skipped, and a request that redirects off the site is discarded. Unit-tested, but not yet tried in a live run against Amazon.
+- Only contacts the `--site` domain: every page load and fetch is checked against it (the site's host and its subdomains, so `amazon.com` and `smile.amazon.com` for the default). Links to other sites are skipped, and a request that redirects off the site is discarded. Unit-tested, and confirmed in a live run on 14 Dec 2026: nothing was blocked, and every order list, order page and invoice loaded.
 - Requests run as in-page `fetch()` calls inside the signed-in browser, with fallback to normal page navigation, retries on empty pages, early stop once past the requested date range, and an adjustable delay between requests.
+
+**Known issue (found 14 Dec 2026):** in a live run of 60 days on amazon.com, the order total came out as $0.00 for about a quarter of the orders, although their item prices were read correctly. Totals in the CSVs and report are understated until this is fixed. Everything else in that run worked: sign-in pause, order lists, details, items and PDF invoices for every order.
 
 None of these are marked experimental in the repo. Scraping depends on Amazon's page layouts, which change; the parsers carry several fallback strategies for that reason, and tests cover 2024–2026 layouts.
 
@@ -104,13 +106,14 @@ No screenshots, recordings or capture script in the repo. A real run would show 
 
 ## 11. What changed since the last brief
 
-- **Requests restricted to the `--site` domain** (commit 60ddf71). The page can now say the tool only contacts Amazon, with the caveat that this has unit tests but hasn't been tried in a live run. Chrome's own contact with Google is outside the tool and isn't affected.
+- **Requests restricted to the `--site` domain** (commit 60ddf71), confirmed in a live run of 60 days on 14 Dec 2026, with no requests blocked. The page can now say the tool only contacts Amazon. Chrome's own contact with Google is outside the tool and isn't affected.
+- **Known issue:** in that live run, order totals came out as $0.00 for about a quarter of orders (item prices were correct). The page shouldn't claim the totals are complete until this is fixed.
 - **Licensed under Apache-2.0**, with a NOTICE crediting Azad (commit d07eff7).
 - **Numbers:** 3,515 lines (453 of them tests), 15 tests (was 13), 4 commits.
 
 ## 12. Not for the public page
 
-- **Left out:** nothing private was found in the repo. No real order data, profile or output is tracked (all git-ignored).
+- **Left out:** the live run's order data (counts, amounts, order IDs) is Brent's own purchase history and is not in this brief. Nothing private was found in the repo. No real order data, profile or output is tracked (all git-ignored).
 - **License (decided):** Apache-2.0 for the whole repo, with a NOTICE crediting Azad. Added 14 Dec 2026.
 - **Amazon wording (decided):** described as a personal tool for exporting your own order data, with a "Not affiliated with or endorsed by Amazon" line and no Amazon logo or styling.
 - **AI (decided):** the page does not say how AI was used.
