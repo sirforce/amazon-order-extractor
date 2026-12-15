@@ -14,6 +14,7 @@ import {
 import {
   getBaseOrdersPageUrl,
   getOrderListUrlsForYear,
+  isOnSiteUrl,
   parseHtmlToDocument,
   sanitizeFilename,
   sleep,
@@ -33,8 +34,18 @@ async function promptUserToContinue(message) {
   }
 }
 
+/**
+ * Refuses any URL that is not on the --site domain, so the tool never requests another site.
+ */
+function assertOnSite(url, site) {
+  if (!isOnSiteUrl(url, site)) {
+    throw new Error(`Refusing to load a URL outside ${site}: ${url}`);
+  }
+}
+
 async function ensureLoggedIn(page, site) {
   const baseUrl = getBaseOrdersPageUrl(site);
+  assertOnSite(baseUrl, site);
   console.log(`Opening ${baseUrl} ...`);
   await page.goto(baseUrl, { waitUntil: 'domcontentloaded', timeout: 60_000 });
   await sleep(1500);
@@ -80,8 +91,9 @@ async function ensureLoggedIn(page, site) {
  * Fetches an authenticated Amazon URL via the browser's in-page fetch() so cookies,
  * headers, and session state match Chrome identically.
  */
-async function authenticatedFetch(page, url) {
-  return await page.evaluate(async targetUrl => {
+async function authenticatedFetch(page, url, site) {
+  assertOnSite(url, site);
+  const result = await page.evaluate(async targetUrl => {
     const res = await fetch(targetUrl, {
       credentials: 'include',
       redirect: 'follow',
@@ -120,12 +132,16 @@ async function authenticatedFetch(page, url) {
       text,
     };
   }, url);
+  // A redirect may have ended off the site: discard what came back rather than use it.
+  assertOnSite(result.finalUrl, site);
+  return result;
 }
 
 /**
  * Loads a URL in a Playwright page, pausing for the user if Amazon shows a sign-in or verification screen.
  */
-async function gotoWithAuthGuard(page, url, waitForSelector = null) {
+async function gotoWithAuthGuard(page, url, site, waitForSelector = null) {
+  assertOnSite(url, site);
   await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60_000 });
 
   if (waitForSelector) {
@@ -163,6 +179,8 @@ async function gotoWithAuthGuard(page, url, waitForSelector = null) {
     blocker = detectAuthOrChallenge(currentUrl, html);
   }
 
+  // Sign-in pages may live on another Amazon host, so check only the final page we read from.
+  assertOnSite(currentUrl, site);
   return { url: currentUrl, html };
 }
 
@@ -170,9 +188,10 @@ async function gotoWithAuthGuard(page, url, waitForSelector = null) {
  * Fetches HTML for a detail/items page via fast in-page fetch, falling back to interactive page navigation
  * if Amazon redirects to sign-in or challenge.
  */
-async function fetchHtmlWithFallback(apiPage, interactivePage, url) {
+async function fetchHtmlWithFallback(apiPage, interactivePage, url, site) {
+  assertOnSite(url, site);
   try {
-    const res = await authenticatedFetch(apiPage, url);
+    const res = await authenticatedFetch(apiPage, url, site);
     if (res.ok && !res.isPdf) {
       const blocker = detectAuthOrChallenge(res.finalUrl, res.text);
       if (!blocker && res.text && res.text.length > 500) {
@@ -183,7 +202,7 @@ async function fetchHtmlWithFallback(apiPage, interactivePage, url) {
     // Fall back to direct page navigation
   }
 
-  return await gotoWithAuthGuard(interactivePage, url);
+  return await gotoWithAuthGuard(interactivePage, url, site);
 }
 
 /**
@@ -198,6 +217,7 @@ async function downloadInvoice({
   invoicesDir,
   invoiceFormat = 'pdf',
   force = false,
+  site,
 }) {
   const safeId = sanitizeFilename(order.orderId);
   const pdfPath = path.join(invoicesDir, `${safeId}.pdf`);
@@ -234,7 +254,7 @@ async function downloadInvoice({
   // 1) If Amazon gave a direct /invoice link that serves an actual PDF, download it directly.
   if (wantPdf && order.directInvoiceUrl && !order.directInvoiceUrl.includes('summary/print')) {
     try {
-      const res = await authenticatedFetch(apiPage, order.directInvoiceUrl);
+      const res = await authenticatedFetch(apiPage, order.directInvoiceUrl, site);
       if (res.ok && res.isPdf && res.base64) {
         await fs.writeFile(pdfPath, Buffer.from(res.base64, 'base64'));
         savedPdf = relPdf;
@@ -246,8 +266,10 @@ async function downloadInvoice({
 
   // 2) Navigate to Amazon's printable invoice summary page to capture HTML and/or print to PDF.
   const targetInvoiceUrl = order.printableInvoiceUrl || order.invoiceUrl;
-  if (targetInvoiceUrl && ((wantPdf && !savedPdf) || wantHtml)) {
-    const loaded = await gotoWithAuthGuard(invoicePage, targetInvoiceUrl);
+  if (targetInvoiceUrl && ((wantPdf && !savedPdf) || wantHtml) && !isOnSiteUrl(targetInvoiceUrl, site)) {
+    console.warn(`  [warn] Skipping invoice for ${order.orderId}: its link is outside ${site} (${targetInvoiceUrl}).`);
+  } else if (targetInvoiceUrl && ((wantPdf && !savedPdf) || wantHtml)) {
+    const loaded = await gotoWithAuthGuard(invoicePage, targetInvoiceUrl, site);
     invoiceHtml = loaded.html;
 
     if (wantHtml) {
@@ -400,13 +422,13 @@ export async function runExtraction(options) {
           if (!targetUrl) break;
 
           const selector = '.yohtmlc-order-id, .order-card, .js-order-card, .order';
-          let { url: finalUrl, html } = await gotoWithAuthGuard(mainPage, targetUrl, selector);
+          let { url: finalUrl, html } = await gotoWithAuthGuard(mainPage, targetUrl, site, selector);
           let parsed = parseOrderListPage(html, finalUrl, site);
 
           // Retry once on empty page (ported from fetchAllPages in order_list_page.ts)
           if (parsed.headers.length === 0) {
             await sleep(1500);
-            ({ url: finalUrl, html } = await gotoWithAuthGuard(mainPage, targetUrl, selector));
+            ({ url: finalUrl, html } = await gotoWithAuthGuard(mainPage, targetUrl, site, selector));
             parsed = parseOrderListPage(html, finalUrl, site);
           }
 
@@ -486,13 +508,13 @@ export async function runExtraction(options) {
 
       try {
         // Fetch order details HTML
-        const detailResult = await fetchHtmlWithFallback(mainPage, invoicePage, header.detailUrl);
+        const detailResult = await fetchHtmlWithFallback(mainPage, invoicePage, header.detailUrl, site);
         const order = parseOrderDetailsPage(detailResult.html, header, site);
 
         // Fetch separate /item-details page if items weren't inline (grocery / multi-item orders)
         if (order.items.length === 0 && order.itemsUrl) {
           try {
-            const itemsRes = await fetchHtmlWithFallback(mainPage, invoicePage, order.itemsUrl);
+            const itemsRes = await fetchHtmlWithFallback(mainPage, invoicePage, order.itemsUrl, site);
             const itemsDoc = parseHtmlToDocument(itemsRes.html, order.itemsUrl);
             order.items = extractItemsFromElement(itemsDoc.documentElement, header, site);
           } catch (err) {
@@ -514,6 +536,7 @@ export async function runExtraction(options) {
             invoicesDir,
             invoiceFormat,
             force,
+            site,
           });
           localInvoiceFile = invRes.localInvoiceFile;
           localInvoiceHtmlFile = invRes.localInvoiceHtmlFile;
@@ -521,7 +544,7 @@ export async function runExtraction(options) {
         } else if (order.payments.length === 0 && order.printableInvoiceUrl) {
           // Still fetch printable invoice HTML cheaply for payment info if missing
           try {
-            const invRes = await authenticatedFetch(mainPage, order.printableInvoiceUrl);
+            const invRes = await authenticatedFetch(mainPage, order.printableInvoiceUrl, site);
             if (invRes.ok && !invRes.isPdf) {
               invoiceHtmlForPayments = invRes.text;
             }

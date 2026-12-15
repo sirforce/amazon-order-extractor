@@ -277,6 +277,27 @@ function isValidResult(val) {
   return true;
 }
 
+/**
+ * True when `url` is an http(s) URL on the --site domain: the site's host itself, its domain without
+ * a leading "www.", or any subdomain of that (www.amazon.com -> amazon.com, www.amazon.com, smile.amazon.com).
+ * Lookalikes such as amazon.com.example.net or notamazon.com are rejected.
+ */
+export function isOnSiteUrl(url, site = 'www.amazon.com') {
+  if (!url || !site) return false;
+  let host;
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return false;
+    host = parsed.hostname.toLowerCase().replace(/\.$/, '');
+  } catch {
+    return false;
+  }
+  const siteHost = String(site).trim().toLowerCase().replace(/^https?:\/\//, '').split(/[/:]/)[0].replace(/\.$/, '');
+  if (!siteHost) return false;
+  const base = siteHost.replace(/^www\./, '');
+  return host === siteHost || host === base || host.endsWith(`.${base}`);
+}
+
 export function normalizeUrl(rawUrl, site = 'www.amazon.com') {
   if (!rawUrl) return '';
   const trimmed = rawUrl.trim();

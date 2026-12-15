@@ -152,6 +152,7 @@ npm test
 
 - All extracted order data (`output/`), browser session state (`.chrome-profile/`), logs, and `.env` files are excluded via `.gitignore`.
 - No data is transmitted to any third-party service—all scraping, parsing, and report generation happen strictly locally.
+- The tool only loads and fetches URLs on the `--site` domain (for example `amazon.com` and its subdomains). Links to any other site are skipped, and a request that redirects off the site is discarded. This has unit tests but has not yet been tried in a live run against Amazon.
 
 ## Attribution
 
